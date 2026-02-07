@@ -17,41 +17,43 @@ function ResponseDisplay({ response, loading }: ResponseDisplayProps) {
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-gray-50 dark:bg-gray-800 rounded-lg p-4 overflow-hidden">
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
-          Response:
-        </h3>
-        {response && (
-          <button
-            onClick={handleCopy}
-            className="text-xs px-3 py-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded transition-colors"
-          >
-            {copied ? '✓ Copied!' : '📋 Copy'}
-          </button>
-        )}
-      </div>
-
-      <div className="flex-1 overflow-y-auto">
+    <div className="flex-1 flex flex-col">
+      <div className="flex-1 border border-gray-800 rounded-xl p-3 bg-[#0B0F19]/60 overflow-auto min-h-[120px]">
         {loading ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Analyzing...</p>
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
+              <p className="text-xs text-gray-400">Analyzing...</p>
             </div>
-          </div>
-        ) : response ? (
-          <div className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
+          </div>) : response ? (
+          <div className="text-xs text-gray-200 whitespace-pre-wrap leading-relaxed">
             {response}
           </div>
         ) : (
           <div className="flex items-center justify-center h-full">
-            <p className="text-sm text-gray-500 dark:text-gray-400 text-center">
-              Click a quick action or type a custom question to get started
+            <p className="text-xs text-gray-500 text-center leading-relaxed">
+              Capture a screen or ask a question, then analyze with AI.
             </p>
           </div>
         )}
       </div>
+
+      {response && (
+        <div className="flex gap-2 mt-2">
+          <button
+            onClick={handleCopy}
+            className="px-3 py-2 border border-gray-800 bg-transparent text-gray-200 rounded-lg text-xs hover:border-blue-400/45 transition-colors"
+          >
+            {copied ? '✓ Copied!' : '📋 Copy'}
+          </button>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-3 py-2 border border-gray-800 bg-transparent text-gray-200 rounded-lg text-xs hover:border-blue-400/45 transition-colors"
+          >
+            Clear
+          </button>
+        </div>
+      )}
     </div>
   );
 }
