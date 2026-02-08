@@ -1,1 +1,1 @@
-{"root":["./src/custominput.tsx","./src/quickactions.tsx","./src/quickchips.tsx","./src/responsedisplay.tsx","./src/settings.tsx","./src/sidepanel.tsx","./src/statusbadge.tsx","./src/aiservice.ts","./src/background.ts","./src/main.tsx"],"version":"5.9.3"}
+{"root":["./src/custominput.tsx","./src/historylist.tsx","./src/quickactions.tsx","./src/quickchips.tsx","./src/responsedisplay.tsx","./src/settings.tsx","./src/sidepanel.tsx","./src/statusbadge.tsx","./src/aiservice.ts","./src/background.ts","./src/historyservice.ts","./src/main.tsx"],"version":"5.9.3"}

@@ -3,7 +3,9 @@ import QuickActions from './QuickActions';
 import ResponseDisplay from './ResponseDisplay';
 import Settings from './Settings';
 import StatusBadge from './StatusBadge';
+import HistoryList from './HistoryList';
 import { analyzeScreenshot } from './aiService';
+import { saveToHistory, HistoryItem } from './historyService';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -18,6 +20,8 @@ function SidePanel() {
   const [customPrompt, setCustomPrompt] = useState('');
   const [aiProvider, setAiProvider] = useState<'openai' | 'anthropic'>('anthropic');
   const [usageCount, setUsageCount] = useState(0);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
+  
 
   useEffect(() => {
     const loadScreenshot = async () => {
@@ -130,6 +134,8 @@ function SidePanel() {
         setResponse(result.response);
         setStatus('ready');
         await incrementUsage();
+        await saveToHistory(prompt, prompt, result.response);
+        setHistoryRefresh(prev => prev + 1);
       } else {
         setResponse(`❌ Error: ${result.error || 'Failed to get response'}`);
         setStatus('error');
@@ -164,16 +170,14 @@ function SidePanel() {
             ⚙️
           </button>
         </div>
-      </header>
-
-      <section className="flex flex-col gap-2">
+      </header><section className="flex flex-col gap-2">
         <div className="flex items-center gap-2 p-3 border border-gray-800 bg-gray-900/65 rounded-xl">
           <input
             type="text"
             value={customPrompt}
             onChange={(e) => setCustomPrompt(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && customPrompt.trim()) {
+              if (e.key === 'Enter' && customPrompt.trim() && !aiLoading) {
                 handleQuestionSubmit(customPrompt);
                 setCustomPrompt('');
               }
@@ -184,29 +188,31 @@ function SidePanel() {
             style={{ color: '#FFFFFF' }}
           />
           <button
+            key={aiLoading ? 'loading' : 'ready'}
             onClick={() => {
-              if (customPrompt.trim()) {
-                handleQuestionSubmit(customPrompt);
-                setCustomPrompt('');
-              }
+              if (aiLoading || !customPrompt.trim()) return;
+              handleQuestionSubmit(customPrompt);
+              setCustomPrompt('');
             }}
-            disabled={!hasApiKey || !customPrompt.trim()}
+            disabled={!hasApiKey}
             style={{
               padding: '8px 12px',
               borderRadius: '8px',
-              background: 'linear-gradient(135deg, #3b82f6, #84F5C8)',
-              color: aiLoading ? '#FFFFFF' : '#0B0F19',
+              background: aiLoading ? '#FFFFFF' : 'linear-gradient(135deg, #3b82f6, #84F5C8)',
+              color: aiLoading ? '#000000' : '#0B0F19',
               fontWeight: 'bold',
               fontSize: '0.75rem',
-              opacity: (!hasApiKey || !customPrompt.trim()) ? 0.5 : 1,
-              cursor: (!hasApiKey || !customPrompt.trim()) ? 'not-allowed' : 'pointer',
+              opacity: (!hasApiKey || (!customPrompt.trim() && !aiLoading)) ? 0.5 : 1,
+              cursor: 'pointer',
               border: 'none'
             }}
           >
             {aiLoading ? '✓' : 'Send'}
           </button>
         </div>
-      </section>{screenshot && (
+      </section>
+
+      {screenshot && (
         <div className="border border-gray-800 bg-gray-900/55 rounded-xl p-2">
           <img 
             src={screenshot} 
@@ -232,14 +238,20 @@ function SidePanel() {
           <StatusBadge status={status} />
         </div>
         <ResponseDisplay response={response} loading={aiLoading} />
-      </section>
-
-      <div className="bg-[#0B0F19] border-t border-gray-800 pt-3 pb-2">
+      </section><div className="bg-[#0B0F19] border-t border-gray-800 pt-3 pb-2">
         <div className="flex items-center justify-between text-xs">
           <span className="text-gray-400">💡 {usageCount} {usageCount === 1 ? 'analysis' : 'analyses'} today</span>
           <span className="text-gray-600">Resets daily</span>
         </div>
       </div>
+
+      <HistoryList 
+        onItemClick={(item: HistoryItem) => {
+          setResponse(item.response);
+          setStatus('ready');
+        }}
+        refreshTrigger={historyRefresh}
+      />
 
       {showSettings && <Settings onClose={() => setShowSettings(false)} />}
     </div>
