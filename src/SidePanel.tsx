@@ -3,7 +3,6 @@ import QuickActions from './QuickActions';
 import ResponseDisplay from './ResponseDisplay';
 import Settings from './Settings';
 import StatusBadge from './StatusBadge';
-
 import { analyzeScreenshot } from './aiService';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error';
@@ -18,6 +17,7 @@ function SidePanel() {
   const [status, setStatus] = useState<Status>('idle');
   const [customPrompt, setCustomPrompt] = useState('');
   const [aiProvider, setAiProvider] = useState<'openai' | 'anthropic'>('anthropic');
+  const [usageCount, setUsageCount] = useState(0);
 
   useEffect(() => {
     const loadScreenshot = async () => {
@@ -39,8 +39,21 @@ function SidePanel() {
       if (result.aiProvider) setAiProvider(result.aiProvider as 'openai' | 'anthropic');
     };
 
+    const loadUsageCount = async () => {
+      const today = new Date().toISOString().split('T')[0];
+      const result = await chrome.storage.local.get(['usageDate', 'usageCount']);
+      
+      if (result.usageDate === today) {
+        setUsageCount(Number(result.usageCount) || 0);
+      } else {
+        await chrome.storage.local.set({ usageDate: today, usageCount: 0 });
+        setUsageCount(0);
+      }
+    };
+
     loadScreenshot();
     checkApiKey();
+    loadUsageCount();
 
     const handleStorageChange = (changes: { [key: string]: chrome.storage.StorageChange }) => {
       if (changes.screenshot) {
@@ -57,6 +70,9 @@ function SidePanel() {
       if (changes.aiProvider) {
         setAiProvider(changes.aiProvider.newValue as 'openai' | 'anthropic');
       }
+      if (changes.usageCount) {
+        setUsageCount(Number(changes.usageCount.newValue) || 0);
+      }
     };
 
     chrome.storage.local.onChanged.addListener(handleLocalStorageChange);
@@ -65,7 +81,21 @@ function SidePanel() {
       chrome.storage.session.onChanged.removeListener(handleStorageChange);
       chrome.storage.local.onChanged.removeListener(handleLocalStorageChange);
     };
-  }, []);const handleQuestionSubmit = async (prompt: string) => {
+  }, []);
+
+  const incrementUsage = async () => {
+    const today = new Date().toISOString().split('T')[0];
+    const result = await chrome.storage.local.get(['usageDate', 'usageCount']);
+    
+    if (result.usageDate === today) {
+      const newCount = (Number(result.usageCount) || 0) + 1;
+      await chrome.storage.local.set({ usageCount: newCount });
+      setUsageCount(newCount);
+    } else {
+      await chrome.storage.local.set({ usageDate: today, usageCount: 1 });
+      setUsageCount(1);
+    }
+  };const handleQuestionSubmit = async (prompt: string) => {
     if (!screenshot) {
       setResponse('⚠️ Please capture a screenshot first.');
       setStatus('error');
@@ -99,6 +129,7 @@ function SidePanel() {
       if (result.success && result.response) {
         setResponse(result.response);
         setStatus('ready');
+        await incrementUsage();
       } else {
         setResponse(`❌ Error: ${result.error || 'Failed to get response'}`);
         setStatus('error');
@@ -113,7 +144,7 @@ function SidePanel() {
   };
 
   return (
-    <div className="w-full h-screen bg-[#0B0F19] p-3 flex flex-col gap-3 overflow-auto">
+    <div className="w-full min-h-screen bg-[#0B0F19] p-3 flex flex-col gap-3">
       <header className="flex items-center justify-between p-3 border border-gray-800 bg-gray-900/70 rounded-xl shadow-lg">
         <div className="flex gap-3 items-center">
           <div>
@@ -133,7 +164,9 @@ function SidePanel() {
             ⚙️
           </button>
         </div>
-      </header><section className="flex flex-col gap-2">
+      </header>
+
+      <section className="flex flex-col gap-2">
         <div className="flex items-center gap-2 p-3 border border-gray-800 bg-gray-900/65 rounded-xl">
           <input
             type="text"
@@ -145,9 +178,9 @@ function SidePanel() {
                 setCustomPrompt('');
               }
             }}
-            placeholder="Ask AI..."
+            placeholder={aiLoading ? "" : "Ask AI..."}
             disabled={aiLoading || !hasApiKey}
-            className="flex-1 bg-transparent border-none outline-none !text-white text-sm"
+            className="flex-1 bg-transparent border-none outline-none text-sm"
             style={{ color: '#FFFFFF' }}
           />
           <button
@@ -157,15 +190,23 @@ function SidePanel() {
                 setCustomPrompt('');
               }
             }}
-            disabled={aiLoading || !hasApiKey || !customPrompt.trim()}
-            className="px-3 py-2 rounded-lg bg-gradient-to-r from-blue-500 to-green-400 text-gray-900 font-bold text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={!hasApiKey || !customPrompt.trim()}
+            style={{
+              padding: '8px 12px',
+              borderRadius: '8px',
+              background: 'linear-gradient(135deg, #3b82f6, #84F5C8)',
+              color: aiLoading ? '#FFFFFF' : '#0B0F19',
+              fontWeight: 'bold',
+              fontSize: '0.75rem',
+              opacity: (!hasApiKey || !customPrompt.trim()) ? 0.5 : 1,
+              cursor: (!hasApiKey || !customPrompt.trim()) ? 'not-allowed' : 'pointer',
+              border: 'none'
+            }}
           >
-            Send
+            {aiLoading ? '✓' : 'Send'}
           </button>
         </div>
-      </section>
-
-      {screenshot && (
+      </section>{screenshot && (
         <div className="border border-gray-800 bg-gray-900/55 rounded-xl p-2">
           <img 
             src={screenshot} 
@@ -173,27 +214,36 @@ function SidePanel() {
             className="w-full h-auto rounded-lg border border-gray-700 max-h-32 object-contain"
           />
         </div>
-      )}<section className="mb-3">
-      <label className="block text-xs font-medium text-gray-400 mb-2">Quick Actions:</label>
-      <div className="grid grid-cols-2 gap-3">
-        <QuickActions 
-          onActionClick={handleQuestionSubmit}
-          disabled={aiLoading || !hasApiKey}
-        />
-      </div>
-    </section>
+      )}
 
-    <section className="border border-gray-800 bg-gray-900/55 rounded-xl p-3 flex-1 flex flex-col">
-      <div className="flex justify-between items-center mb-2">
-        <div className="font-bold text-sm text-gray-100">AI Result</div>
-        <StatusBadge status={status} />
-      </div>
-      <ResponseDisplay response={response} loading={aiLoading} />
-    </section>
+      <section className="mb-3">
+        <label className="block text-xs font-medium text-gray-400 mb-2">Quick Actions:</label>
+        <div className="grid grid-cols-2 gap-3">
+          <QuickActions 
+            onActionClick={handleQuestionSubmit}
+            disabled={aiLoading || !hasApiKey}
+          />
+        </div>
+      </section>
 
-    {showSettings && <Settings onClose={() => setShowSettings(false)} />}
-  </div>
-);
+      <section className="border border-gray-800 bg-gray-900/55 rounded-xl p-3 flex flex-col min-h-[200px] max-h-[400px]">
+        <div className="flex justify-between items-center mb-2">
+          <div className="font-bold text-sm text-gray-100">AI Result</div>
+          <StatusBadge status={status} />
+        </div>
+        <ResponseDisplay response={response} loading={aiLoading} />
+      </section>
+
+      <div className="bg-[#0B0F19] border-t border-gray-800 pt-3 pb-2">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-gray-400">💡 {usageCount} {usageCount === 1 ? 'analysis' : 'analyses'} today</span>
+          <span className="text-gray-600">Resets daily</span>
+        </div>
+      </div>
+
+      {showSettings && <Settings onClose={() => setShowSettings(false)} />}
+    </div>
+  );
 }
 
 export default SidePanel;
