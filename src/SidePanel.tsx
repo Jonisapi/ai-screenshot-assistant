@@ -99,7 +99,9 @@ function SidePanel() {
       await chrome.storage.local.set({ usageDate: today, usageCount: 1 });
       setUsageCount(1);
     }
-  };const handleQuestionSubmit = async (prompt: string) => {
+  };
+
+  const handleQuestionSubmit = async (prompt: string) => {
     if (!screenshot) {
       setResponse('⚠️ Please capture a screenshot first.');
       setStatus('error');
@@ -170,7 +172,9 @@ function SidePanel() {
             ⚙️
           </button>
         </div>
-      </header><section className="flex flex-col gap-2">
+      </header>
+
+      <section className="flex flex-col gap-2">
         <div className="flex items-center gap-2 p-3 border border-gray-800 bg-gray-900/65 rounded-xl">
           <input
             type="text"
@@ -224,12 +228,10 @@ function SidePanel() {
 
       <section className="mb-3">
         <label className="block text-xs font-medium text-gray-400 mb-2">Quick Actions:</label>
-        <div className="grid grid-cols-2 gap-3">
-          <QuickActions 
-            onActionClick={handleQuestionSubmit}
-            disabled={aiLoading || !hasApiKey}
-          />
-        </div>
+        <QuickActions 
+          onActionClick={handleQuestionSubmit}
+          disabled={aiLoading || !hasApiKey}
+        />
       </section>
 
       <section className="border border-gray-800 bg-gray-900/55 rounded-xl p-3 flex flex-col min-h-[200px] max-h-[400px]">
@@ -238,7 +240,9 @@ function SidePanel() {
           <StatusBadge status={status} />
         </div>
         <ResponseDisplay response={response} loading={aiLoading} />
-      </section><div className="bg-[#0B0F19] border-t border-gray-800 pt-3 pb-2">
+      </section>
+
+      <div className="bg-[#0B0F19] border-t border-gray-800 pt-3 pb-2">
         <div className="flex items-center justify-between text-xs">
           <span className="text-gray-400">💡 {usageCount} {usageCount === 1 ? 'analysis' : 'analyses'} today</span>
           <span className="text-gray-600">Resets daily</span>
