@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
 import { HistoryItem, getHistory, deleteHistoryItem, clearAllHistory, formatTimestamp } from './historyService';
+import { exportAsTxt, exportAllAsTxt } from './exportService';
+import { useState, useEffect } from 'react';
 
 interface HistoryListProps {
   onItemClick: (item: HistoryItem) => void;
@@ -54,66 +55,36 @@ function HistoryList({ onItemClick, refreshTrigger }: HistoryListProps) {
         <div className="text-xs font-medium text-gray-400">
           History ({history.length} {history.length === 1 ? 'item' : 'items'})
         </div>
-        <button
-          onClick={() => setShowClearConfirm(true)}
-          className="text-xs text-red-400 hover:text-red-300 transition-colors"
-        >
-          Clear All
-        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={() => exportAllAsTxt(history)}
+            className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
+          >
+            Export All
+          </button>
+          <span className="text-gray-700">|</span>
+          <button
+            onClick={() => setShowClearConfirm(true)}
+            className="text-xs text-red-400 hover:text-red-300 transition-colors"
+          >
+            Clear All
+          </button>
+        </div>
       </div>
 
       <div className="space-y-2 max-h-[300px] overflow-y-auto">
         {history.map((item) => (
           <div
-          {history.map((item) => (
-            <div
-              key={item.id}
-              className="border border-gray-800 bg-gray-900/40 rounded-lg p-3 mb-2"
-            >
-              <div className="text-xs text-gray-500 mb-2">
-                {formatTimestamp(item.timestamp)} - {item.type}
-              </div>
-              <div className="text-xs text-gray-300 mb-3 leading-relaxed">
-                {truncateText(item.response, 100)}
-              </div>
-              <div className="flex gap-3 text-xs flex-wrap">
-                <button
-                  onClick={() => onItemClick(item)}
-                  className="text-blue-400 hover:text-blue-300 transition-colors"
-                >
-                  View
-                </button>
-                <span className="text-gray-700">|</span>
-                <button
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(item.response);
-                  }}
-                  className="text-blue-400 hover:text-blue-300 transition-colors"
-                >
-                  Copy
-                </button>
-                <span className="text-gray-700">|</span>
-                <button className="text-gray-500 cursor-not-allowed" disabled>
-                  Export (Coming Soon)
-                </button>
-                <span className="text-gray-700">|</span>
-                <button
-                  onClick={() => handleDelete(item.id)}
-                  className="text-red-400 hover:text-red-300 transition-colors"
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-          ))}
+            key={item.id}
+            className="border border-gray-800 bg-gray-900/40 rounded-lg p-3 mb-2"
           >
-            <div className="text-xs text-gray-500 mb-1">
+            <div className="text-xs text-gray-500 mb-2">
               {formatTimestamp(item.timestamp)} - {item.type}
             </div>
-            <div className="text-xs text-gray-300 mb-2 leading-relaxed">
-              {truncateText(item.response, 150)}
+            <div className="text-xs text-gray-300 mb-3 leading-relaxed">
+              {truncateText(item.response, 100)}
             </div>
-            <div className="flex gap-2 text-xs">
+            <div className="flex gap-3 text-xs flex-wrap">
               <button
                 onClick={() => onItemClick(item)}
                 className="text-blue-400 hover:text-blue-300 transition-colors"
@@ -130,7 +101,10 @@ function HistoryList({ onItemClick, refreshTrigger }: HistoryListProps) {
                 Copy
               </button>
               <span className="text-gray-700">|</span>
-              <button className="text-blue-400 hover:text-blue-300 transition-colors">
+              <button
+                onClick={() => exportAsTxt(item)}
+                className="text-blue-400 hover:text-blue-300 transition-colors"
+              >
                 Export
               </button>
               <span className="text-gray-700">|</span>
