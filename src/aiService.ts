@@ -30,8 +30,6 @@ interface AIResponse {
     prompt: string,
     apiKey: string
   ): Promise<AIResponse> {
-    
-  
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -92,10 +90,11 @@ interface AIResponse {
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01'
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'  // ⚠️ SECURITY WARNING: Exposes API key in browser
       },
       body: JSON.stringify({
-        model: 'claude-3-5-sonnet-20241022',
+        model: 'claude-sonnet-4-20250514',
         max_tokens: 1000,
         messages: [
           {
