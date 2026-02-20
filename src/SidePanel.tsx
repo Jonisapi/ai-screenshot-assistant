@@ -4,7 +4,7 @@ import ResponseDisplay from './ResponseDisplay';
 import Settings from './Settings';
 import StatusBadge from './StatusBadge';
 import HistoryList from './HistoryList';
-import { analyzeScreenshot } from './aiService';
+import { analyzeScreenshot, analyzeTextPrompt } from './aiService';
 import { saveToHistory, HistoryItem } from './historyService';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error';
@@ -21,7 +21,7 @@ function SidePanel() {
   const [aiProvider, setAiProvider] = useState<'openai' | 'anthropic'>('anthropic');
   const [usageCount, setUsageCount] = useState(0);
   const [historyRefresh, setHistoryRefresh] = useState(0);
-  
+  const [productBrief, setProductBrief] = useState('');
 
   useEffect(() => {
     const loadScreenshot = async () => {
@@ -46,7 +46,7 @@ function SidePanel() {
     const loadUsageCount = async () => {
       const today = new Date().toISOString().split('T')[0];
       const result = await chrome.storage.local.get(['usageDate', 'usageCount']);
-      
+
       if (result.usageDate === today) {
         setUsageCount(Number(result.usageCount) || 0);
       } else {
@@ -90,7 +90,7 @@ function SidePanel() {
   const incrementUsage = async () => {
     const today = new Date().toISOString().split('T')[0];
     const result = await chrome.storage.local.get(['usageDate', 'usageCount']);
-    
+
     if (result.usageDate === today) {
       const newCount = (Number(result.usageCount) || 0) + 1;
       await chrome.storage.local.set({ usageCount: newCount });
@@ -98,6 +98,39 @@ function SidePanel() {
     } else {
       await chrome.storage.local.set({ usageDate: today, usageCount: 1 });
       setUsageCount(1);
+    }
+  };
+
+  const getProviderAndKey = async () => {
+    const settings = await chrome.storage.local.get(['aiProvider', 'apiKey']);
+    return {
+      provider: (settings.aiProvider || 'anthropic') as 'openai' | 'anthropic',
+      apiKey: settings.apiKey as string
+    };
+  };
+
+  const runAndStoreResult = async (prompt: string, mode: 'screenshot' | 'text') => {
+    const { provider, apiKey } = await getProviderAndKey();
+
+    if (!apiKey) {
+      setResponse('⚠️ API key not found. Please check Settings.');
+      setStatus('error');
+      return;
+    }
+
+    const result = mode === 'screenshot' && screenshot
+      ? await analyzeScreenshot(screenshot, prompt, provider, apiKey)
+      : await analyzeTextPrompt(prompt, provider, apiKey);
+
+    if (result.success && result.response) {
+      setResponse(result.response);
+      setStatus('ready');
+      await incrementUsage();
+      await saveToHistory(mode === 'screenshot' ? prompt : 'PRD Builder', prompt, result.response);
+      setHistoryRefresh((prev) => prev + 1);
+    } else {
+      setResponse(`❌ Error: ${result.error || 'Failed to get response'}`);
+      setStatus('error');
     }
   };
 
@@ -119,31 +152,46 @@ function SidePanel() {
     setStatus('loading');
 
     try {
-      const settings = await chrome.storage.local.get(['aiProvider', 'apiKey']);
-      const provider = (settings.aiProvider || 'anthropic') as 'openai' | 'anthropic';
-      const apiKey = settings.apiKey as string;
-
-      if (!apiKey) {
-        setResponse('⚠️ API key not found. Please check Settings.');
-        setAiLoading(false);
-        setStatus('error');
-        return;
-      }
-
-      const result = await analyzeScreenshot(screenshot, prompt, provider, apiKey);
-
-      if (result.success && result.response) {
-        setResponse(result.response);
-        setStatus('ready');
-        await incrementUsage();
-        await saveToHistory(prompt, prompt, result.response);
-        setHistoryRefresh(prev => prev + 1);
-      } else {
-        setResponse(`❌ Error: ${result.error || 'Failed to get response'}`);
-        setStatus('error');
-      }
+      await runAndStoreResult(prompt, 'screenshot');
     } catch (error) {
       console.error('Error calling AI:', error);
+      setResponse(`❌ Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      setStatus('error');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleGeneratePrd = async () => {
+    if (!hasApiKey) {
+      setResponse('⚠️ Please configure your API key in Settings first.');
+      setStatus('error');
+      return;
+    }
+
+    if (!productBrief.trim()) {
+      setResponse('⚠️ Add a short product brief before generating a PRD.');
+      setStatus('error');
+      return;
+    }
+
+    const prdPrompt = `You are a senior product manager.
+Create a complete PRD + MVP plan in markdown for this product brief:\n\n${productBrief.trim()}\n\nRequirements:
+- Hebrew-first support (RTL), since most docs are Hebrew.
+- Grounded outputs only from uploaded files.
+- 100% quote fidelity for direct quotes.
+- Chat box supports modify/add/rewrite while preserving citations.
+- Include: problem, goals/non-goals, personas, user stories, scope, requirements, architecture, API contracts, metrics, risks, timeline, acceptance criteria.
+- Provide implementation-ready sections with P0/P1 priorities.`;
+
+    setAiLoading(true);
+    setResponse(null);
+    setStatus('loading');
+
+    try {
+      await runAndStoreResult(prdPrompt, 'text');
+    } catch (error) {
+      console.error('Error generating PRD:', error);
       setResponse(`❌ Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
       setStatus('error');
     } finally {
@@ -186,7 +234,7 @@ function SidePanel() {
                 setCustomPrompt('');
               }
             }}
-            placeholder={aiLoading ? "" : "Ask AI..."}
+            placeholder={aiLoading ? '' : 'Ask AI about the screenshot...'}
             disabled={aiLoading || !hasApiKey}
             className="flex-1 bg-transparent border-none outline-none text-sm"
             style={{ color: '#FFFFFF' }}
@@ -216,11 +264,34 @@ function SidePanel() {
         </div>
       </section>
 
+      <section className="border border-blue-800/50 bg-blue-950/30 rounded-xl p-3 flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <div className="text-sm font-semibold text-blue-200">PRD Builder (new)</div>
+          <span className="text-[11px] text-blue-300/80">No screenshot required</span>
+        </div>
+        <textarea
+          value={productBrief}
+          onChange={(e) => setProductBrief(e.target.value)}
+          placeholder="Describe the product you want to build..."
+          disabled={aiLoading || !hasApiKey}
+          rows={3}
+          className="w-full rounded-lg bg-[#0B0F19] border border-blue-900/50 px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-blue-500 resize-none"
+        />
+        <button
+          onClick={handleGeneratePrd}
+          disabled={aiLoading || !hasApiKey || !productBrief.trim()}
+          className="px-3 py-2 rounded-lg bg-blue-500/90 text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-500 transition-colors"
+          type="button"
+        >
+          Generate PRD + MVP
+        </button>
+      </section>
+
       {screenshot && (
         <div className="border border-gray-800 bg-gray-900/55 rounded-xl p-2">
-          <img 
-            src={screenshot} 
-            alt="Captured screenshot" 
+          <img
+            src={screenshot}
+            alt="Captured screenshot"
             className="w-full h-auto rounded-lg border border-gray-700 max-h-32 object-contain"
           />
         </div>
@@ -228,7 +299,7 @@ function SidePanel() {
 
       <section className="mb-3">
         <label className="block text-xs font-medium text-gray-400 mb-2">Quick Actions:</label>
-        <QuickActions 
+        <QuickActions
           onActionClick={handleQuestionSubmit}
           disabled={aiLoading || !hasApiKey}
         />
@@ -249,7 +320,7 @@ function SidePanel() {
         </div>
       </div>
 
-      <HistoryList 
+      <HistoryList
         onItemClick={(item: HistoryItem) => {
           setResponse(item.response);
           setStatus('ready');
