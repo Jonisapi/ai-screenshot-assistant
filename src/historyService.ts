@@ -6,22 +6,6 @@ export interface HistoryItem {
   response: string;
 }
 
-const HISTORY_KEY = 'ai_assistant_history';
-
-const getHistoryFromStorage = (): HistoryItem[] => {
-  try {
-    const raw = localStorage.getItem(HISTORY_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
-
-const setHistoryToStorage = (history: HistoryItem[]): void => {
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-};
-
 export const saveToHistory = async (type: string, query: string, response: string): Promise<void> => {
   const historyItem: HistoryItem = {
     id: `history_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -31,23 +15,27 @@ export const saveToHistory = async (type: string, query: string, response: strin
     response
   };
 
-  const history = getHistoryFromStorage();
+  const result = await chrome.storage.local.get(['history']);
+  const history: HistoryItem[] = Array.isArray(result.history) ? result.history : [];
   history.unshift(historyItem);
-  setHistoryToStorage(history);
+  
+  await chrome.storage.local.set({ history });
 };
 
 export const getHistory = async (): Promise<HistoryItem[]> => {
-  return getHistoryFromStorage();
+  const result = await chrome.storage.local.get(['history']);
+  return Array.isArray(result.history) ? result.history : [];
 };
 
 export const deleteHistoryItem = async (id: string): Promise<void> => {
-  const history = getHistoryFromStorage();
+  const result = await chrome.storage.local.get(['history']);
+  const history: HistoryItem[] = Array.isArray(result.history) ? result.history : [];
   const filtered = history.filter(item => item.id !== id);
-  setHistoryToStorage(filtered);
+  await chrome.storage.local.set({ history: filtered });
 };
 
 export const clearAllHistory = async (): Promise<void> => {
-  setHistoryToStorage([]);
+  await chrome.storage.local.set({ history: [] });
 };
 
 export const formatTimestamp = (timestamp: number): string => {
@@ -56,9 +44,9 @@ export const formatTimestamp = (timestamp: number): string => {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
-
+  
   const itemDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-
+  
   let dateStr;
   if (itemDate.getTime() === today.getTime()) {
     dateStr = 'Today';
@@ -67,8 +55,8 @@ export const formatTimestamp = (timestamp: number): string => {
   } else {
     dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
-
+  
   const timeStr = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-
+  
   return `${dateStr}, ${timeStr}`;
 };

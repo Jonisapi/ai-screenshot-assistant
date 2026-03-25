@@ -6,9 +6,6 @@ interface SettingsProps {
 
 type AIProvider = 'openai' | 'anthropic';
 
-const STORAGE_PROVIDER_KEY = 'ai_assistant_provider';
-const STORAGE_APIKEY_KEY = 'ai_assistant_apikey';
-
 function Settings({ onClose }: SettingsProps) {
   const [provider, setProvider] = useState<AIProvider>('anthropic');
   const [apiKey, setApiKey] = useState('');
@@ -17,16 +14,20 @@ function Settings({ onClose }: SettingsProps) {
   const [showConfirmClear, setShowConfirmClear] = useState(false);
 
   useEffect(() => {
-    const savedProvider = localStorage.getItem(STORAGE_PROVIDER_KEY) as AIProvider | null;
-    const savedApiKey = localStorage.getItem(STORAGE_APIKEY_KEY);
-    if (savedProvider) setProvider(savedProvider);
-    if (savedApiKey) setApiKey(savedApiKey);
+    const loadSettings = async () => {
+      const result = await chrome.storage.local.get(['aiProvider', 'apiKey']);
+      if (result.aiProvider) setProvider(result.aiProvider as AIProvider);
+      if (result.apiKey) setApiKey(result.apiKey as string);
+    };
+    loadSettings();
   }, []);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setSaving(true);
-    localStorage.setItem(STORAGE_PROVIDER_KEY, provider);
-    localStorage.setItem(STORAGE_APIKEY_KEY, apiKey);
+    await chrome.storage.local.set({
+      aiProvider: provider,
+      apiKey: apiKey,
+    });
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
