@@ -1,13 +1,562 @@
 <!doctype html>
-<html lang="en">
+<html lang="he" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ai-screenshot-assistant</title>
+    <meta
+      name="description"
+      content="Malmstormwoodwork - אתר תדמית בעברית להצגת פרויקטים, אודות, למה לבחור בי ויצירת קשר."
+    />
+    <title>Malmstormwoodwork | דף הבית</title>
+    <style>
+      :root {
+        --primary: #b54b1a;
+        --primary-dark: #8d3811;
+        --text: #262626;
+        --bg: #f7f5f2;
+        --card: #ffffff;
+        --border: #ded8d0;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        font-family: "Heebo", "Assistant", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        scroll-behavior: smooth;
+      }
+
+      .container {
+        width: min(1100px, 92%);
+        margin-inline: auto;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background: rgba(247, 245, 242, 0.95);
+        border-bottom: 1px solid var(--border);
+        backdrop-filter: blur(4px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+      }
+
+      .topbar-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.9rem 0;
+      }
+
+      .brand {
+        font-weight: 800;
+        letter-spacing: 0.3px;
+      }
+
+      .nav {
+        display: flex;
+        gap: 1.1rem;
+        flex-wrap: wrap;
+      }
+
+      .nav a {
+        text-decoration: none;
+        color: var(--text);
+        font-weight: 500;
+        padding: 0.2rem 0.35rem;
+        border-radius: 8px;
+        transition: color 0.2s ease, background-color 0.2s ease;
+      }
+
+      .nav a:hover {
+        color: var(--primary);
+        background: rgba(181, 75, 26, 0.08);
+      }
+
+      .hero {
+        background: linear-gradient(rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.58)),
+          url("/images/hero-placeholder.svg") center/cover no-repeat;
+        color: white;
+        min-height: 78vh;
+        display: flex;
+        align-items: center;
+      }
+
+      .hero-content {
+        max-width: 760px;
+        padding-block: 5.5rem;
+      }
+
+      .hero h1 {
+        margin: 0;
+        font-size: clamp(2rem, 4.5vw, 4rem);
+        line-height: 1.15;
+      }
+
+      .hero p {
+        margin-top: 1rem;
+        font-size: clamp(1rem, 1.8vw, 1.35rem);
+        line-height: 1.7;
+      }
+
+      .hero-note {
+        font-size: 0.95rem;
+        opacity: 0.9;
+        margin-top: 1rem;
+      }
+
+      .actions {
+        display: flex;
+        gap: 0.8rem;
+        flex-wrap: wrap;
+        margin-top: 1.4rem;
+      }
+
+      .btn {
+        border: none;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 46px;
+        padding: 0.75rem 1.25rem;
+        border-radius: 10px;
+        font-weight: 700;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background: var(--primary-dark);
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      }
+
+      .btn-secondary {
+        background: rgba(255, 255, 255, 0.9);
+        color: var(--text);
+      }
+
+      .btn-secondary:hover {
+        background: #ffffff;
+        transform: translateY(-1px);
+      }
+
+      section {
+        padding: 4.5rem 0;
+      }
+
+      h2 {
+        margin: 0 0 1rem;
+        font-size: clamp(1.5rem, 3vw, 2.2rem);
+      }
+
+      .intro {
+        margin: 0;
+        max-width: 700px;
+        line-height: 1.8;
+        color: #484848;
+      }
+
+      .cards {
+        margin-top: 1.7rem;
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.09);
+      }
+
+      .project-image {
+        width: 100%;
+        aspect-ratio: 16/10;
+        border-bottom: 1px solid var(--border);
+        object-fit: cover;
+        display: block;
+      }
+
+      .card-body {
+        padding: 1rem;
+      }
+
+      .why-grid {
+        margin-top: 1.5rem;
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .why-item {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1rem;
+        line-height: 1.65;
+      }
+
+      .contact-wrap {
+        margin-top: 1.6rem;
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .contact-box,
+      form {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 1.1rem;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+      }
+
+      label {
+        display: block;
+        margin-bottom: 0.35rem;
+        font-size: 0.95rem;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        border: 1px solid #d0c8be;
+        border-radius: 8px;
+        padding: 0.65rem;
+        font: inherit;
+        margin-bottom: 0.8rem;
+      }
+
+      input:focus,
+      textarea:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(181, 75, 26, 0.14);
+      }
+
+      textarea {
+        min-height: 120px;
+        resize: vertical;
+      }
+
+      footer {
+        background: #1e1e1e;
+        color: #f5f5f5;
+        padding: 1.3rem 0;
+        text-align: center;
+        font-size: 0.95rem;
+      }
+
+      .whatsapp-float {
+        position: fixed;
+        left: 18px;
+        bottom: 18px;
+        z-index: 90;
+        background: #25d366;
+        color: #fff;
+        text-decoration: none;
+        padding: 0.8rem 1rem;
+        border-radius: 999px;
+        font-weight: 700;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+      }
+
+      .whatsapp-float:hover {
+        background: #1ea954;
+        transform: translateY(-1px);
+      }
+
+      @media (max-width: 900px) {
+        .cards {
+          grid-template-columns: 1fr 1fr;
+        }
+
+        .contact-wrap,
+        .why-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .topbar-content {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .nav {
+          justify-content: space-between;
+          gap: 0.5rem;
+        }
+
+        .cards {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <header class="topbar">
+      <div class="container topbar-content">
+        <div class="brand">Malmstormwoodwork</div>
+        <nav class="nav" aria-label="תפריט ראשי">
+          <a href="#about">אודותיי</a>
+          <a href="#projects">פרויקטים</a>
+          <a href="#why-me">למה אני</a>
+          <a href="#process">תהליך עבודה</a>
+          <a href="#testimonials">המלצות</a>
+          <a href="#contact">יצירת קשר</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" id="home">
+        <div class="container hero-content">
+          <h1>עיצוב וביצוע ברמה גבוהה לפרויקטים שמרגישים יוקרה אמיתית</h1>
+          <p>
+            נגרות איכות בהתאמה אישית בירושלים: בתי עץ, סאונות, דקים ופרגולות,
+            עם ליווי אישי, דיוק בפרטים ותוצאה שמחזיקה לאורך שנים.
+          </p>
+          <div class="actions">
+            <a class="btn btn-primary" href="https://wa.me/972533848126" target="_blank" rel="noopener noreferrer">לוואטסאפ</a>
+            <a class="btn btn-secondary" href="#projects">לצפייה בפרויקטים</a>
+          </div>
+          <p class="hero-note">ניתן להחליף את תמונת הבאנר והתמונות בפרויקטים בכל שלב.</p>
+        </div>
+      </section>
+
+      <section id="about">
+        <div class="container">
+          <h2>אודותיי</h2>
+          <p class="intro">
+            שמי טומו, נגר עם ניסיון של רבע מאה בעבודת עץ בעולם. מאז הפרויקט
+            הראשון שלי ועד היום, דבר אחד לא השתנה — כל לקוח מקבל ממני את מלוא
+            הקשב, הדיוק והמסירות.
+          </p>
+          <p class="intro">
+            אני מתמחה במגוון רחב של פתרונות עץ: מבניית בתי עץ מלאים, דרך סאונות
+            מפנקות ואינטימיות, ועד דקים ופרגולות שהופכות כל חצר למקום שרוצים
+            להישאר בו.
+          </p>
+          <p class="intro">
+            אצלי — הפרויקט שלך הוא במרכז. אני מקשיב, מייעץ ועובד עד שהתוצאה
+            מדברת בעד עצמה.
+          </p>
+        </div>
+      </section>
+
+      <section id="projects">
+        <div class="container">
+          <h2>פרויקטים</h2>
+          <p class="intro">
+            6 בלוקים מוכנים לתמונות. תוכלו להחליף לכל תמונה שתרצו בלי
+            לשנות את המבנה.
+          </p>
+          <div class="cards">
+            <article class="card">
+              <img class="project-image" src="/images/project-placeholder.svg" alt="תמונה לפרויקט 1" />
+              <div class="card-body">
+                <h3>שם פרויקט</h3>
+                <p>תיאור קצר של האתגר, הפתרון והתוצאה.</p>
+              </div>
+            </article>
+            <article class="card">
+              <img class="project-image" src="/images/project-placeholder.svg" alt="תמונה לפרויקט 2" />
+              <div class="card-body">
+                <h3>שם פרויקט</h3>
+                <p>תיאור קצר של האתגר, הפתרון והתוצאה.</p>
+              </div>
+            </article>
+            <article class="card">
+              <img class="project-image" src="/images/project-placeholder.svg" alt="תמונה לפרויקט 3" />
+              <div class="card-body">
+                <h3>שם פרויקט</h3>
+                <p>תיאור קצר של האתגר, הפתרון והתוצאה.</p>
+              </div>
+            </article>
+            <article class="card">
+              <img class="project-image" src="/images/project-placeholder.svg" alt="תמונה לפרויקט 4" />
+              <div class="card-body">
+                <h3>שם פרויקט</h3>
+                <p>תיאור קצר של האתגר, הפתרון והתוצאה.</p>
+              </div>
+            </article>
+            <article class="card">
+              <img class="project-image" src="/images/project-placeholder.svg" alt="תמונה לפרויקט 5" />
+              <div class="card-body">
+                <h3>שם פרויקט</h3>
+                <p>תיאור קצר של האתגר, הפתרון והתוצאה.</p>
+              </div>
+            </article>
+            <article class="card">
+              <img class="project-image" src="/images/project-placeholder.svg" alt="תמונה לפרויקט 6" />
+              <div class="card-body">
+                <h3>שם פרויקט</h3>
+                <p>תיאור קצר של האתגר, הפתרון והתוצאה.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="why-me">
+        <div class="container">
+          <h2>למה אני</h2>
+          <div class="why-grid">
+            <div class="why-item"><strong>25+</strong><br />שנות ניסיון מעשי בנגרות ועבודות עץ.</div>
+            <div class="why-item"><strong>100%</strong><br />מחויבות אישית לכל פרויקט עד לסיום מלא.</div>
+            <div class="why-item"><strong>מגוון רחב</strong><br />בתי עץ, סאונות, דקים ופרגולות בהתאמה אישית.</div>
+            <div class="why-item"><strong>שירות בגובה העיניים</strong><br />ליווי, ייעוץ ושקיפות מלאה לאורך כל הדרך.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="process">
+        <div class="container">
+          <h2>איך עובדים יחד</h2>
+          <div class="why-grid">
+            <div class="why-item"><strong>1. שיחת אפיון</strong><br />מבינים את הצורך, התקציב והסגנון המדויק שמתאים לבית או לעסק שלכם.</div>
+            <div class="why-item"><strong>2. תכנון והצעת מחיר</strong><br />מקבלים תכנון ברור, לוחות זמנים ריאליים והצעת מחיר שקופה.</div>
+            <div class="why-item"><strong>3. ביצוע והתקנה</strong><br />עבודה מוקפדת, עמידה בזמנים ומסירה נקייה לשביעות רצון מלאה.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="testimonials">
+        <div class="container">
+          <h2>מה לקוחות אומרים</h2>
+          <div class="cards">
+            <article class="card">
+              <div class="card-body">
+                <p>"שירות מקצועי, יחס אישי ותוצאה פשוט מדהימה. הדק יצא מושלם."</p>
+                <strong>— לקוח מירושלים</strong>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-body">
+                <p>"עמד בכל מה שהבטיח, איכות גבוהה וגימור מדויק עד הפרט האחרון."</p>
+                <strong>— לקוחה ממבשרת</strong>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-body">
+                <p>"הסאונה הביתית שדרגה לנו את הבית. תהליך מסודר ותוצאה מעולה."</p>
+                <strong>— לקוח מירושלים</strong>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="contact">
+        <div class="container">
+          <h2>יצירת קשר</h2>
+          <div class="contact-wrap">
+            <div class="contact-box">
+              <p><strong>שם העסק:</strong> Malmstormwoodwork</p>
+              <p><strong>וואטסאפ:</strong> <a href="https://wa.me/972533848126" target="_blank" rel="noopener noreferrer">00972-53-384-8126</a></p>
+              <p><strong>טלפון:</strong> <a href="tel:+972533848126">+972-53-384-8126</a></p>
+              <p><strong>אימייל:</strong> <a href="mailto:tumu@gmail.com">tumu@gmail.com</a></p>
+              <p><strong>כתובת:</strong> Har Homa, Jerusalem</p>
+              <p>זמינים לפניות מהירות דרך וואטסאפ.</p>
+            </div>
+            <form id="contact-form">
+              <label for="name">שם מלא</label>
+              <input id="name" name="name" type="text" placeholder="השם שלך" required />
+
+              <label for="phone">טלפון</label>
+              <input id="phone" name="phone" type="tel" placeholder="050-0000000" required />
+
+              <label for="message">הודעה</label>
+              <textarea
+                id="message"
+                name="message"
+                placeholder="כתבו כאן במה אפשר לעזור"
+              ></textarea>
+              <p id="form-note" aria-live="polite" style="margin: 0 0 0.8rem; color: #555">הטופס יפתח הודעה מוכנה בוואטסאפ.</p>
+
+              <button class="btn btn-primary" type="submit">שליחה לוואטסאפ</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <a
+      class="whatsapp-float"
+      href="https://wa.me/972533848126"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="שליחת הודעה בוואטסאפ"
+      >וואטסאפ</a
+    >
+
+    <footer>
+      <div class="container">© Malmstormwoodwork · כל הזכויות שמורות</div>
+    </footer>
+    <script>
+      const contactForm = document.getElementById("contact-form");
+      contactForm?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const formData = new FormData(contactForm);
+        const name = (formData.get("name") || "").toString().trim();
+        const phone = (formData.get("phone") || "").toString().trim();
+        const message = (formData.get("message") || "").toString().trim();
+        const digitsOnly = phone.replace(/\D/g, "");
+
+        const formNote = document.getElementById("form-note");
+        if (!name || !phone) {
+          if (formNote) {
+            formNote.textContent = "נא למלא שם וטלפון לפני השליחה.";
+            formNote.style.color = "#b00020";
+          }
+          return;
+        }
+        if (digitsOnly.length < 8) {
+          if (formNote) {
+            formNote.textContent = "מספר הטלפון קצר מדי. נא להזין מספר תקין.";
+            formNote.style.color = "#b00020";
+          }
+          return;
+        }
+
+        const rawText = [
+          "פנייה חדשה מהאתר Malmstormwoodwork",
+          `שם: ${name}`,
+          `טלפון: ${phone}`,
+          `הודעה: ${message || "לא הוזנה"}`,
+        ].join("\n");
+
+        if (formNote) {
+          formNote.textContent = "פותחים וואטסאפ עם ההודעה שלכם...";
+          formNote.style.color = "#1a7f37";
+        }
+
+        window.open(
+          `https://wa.me/972533848126?text=${encodeURIComponent(rawText)}`,
+          "_blank",
+        );
+      });
+    </script>
   </body>
 </html>

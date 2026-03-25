@@ -1,4 +1,37 @@
-# React + TypeScript + Vite
+# Malmstormwoodwork Web
+
+Hebrew RTL one-page marketing website with WhatsApp lead capture.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+## Build
+
+```bash
+npm run build
+```
+
+## Deploy
+
+### Netlify
+- This repo includes `netlify.toml` preconfigured for Vite static deployment.
+- Build command: `npm run build`
+- Publish directory: `dist`
+
+### Vercel
+- This repo includes `vercel.json` preconfigured for Vite static deployment.
+- Build command: `npm run build`
+- Output directory: `dist`
+
+Both configs include SPA rewrites to `index.html`.
+
+---
+
+## Original Vite template notes
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

@@ -14,7 +14,20 @@ function HistoryList({ onItemClick, refreshTrigger }: HistoryListProps) {
   const [exportingItemId, setExportingItemId] = useState<string | null>(null);
 
   useEffect(() => {
-    loadHistory();
+    let isMounted = true;
+
+    const fetchHistory = async () => {
+      const items = await getHistory();
+      console.log('📋 Loaded history items:', items.length);
+      if (isMounted) {
+        setHistory(items);
+      }
+    };
+
+    fetchHistory();
+    return () => {
+      isMounted = false;
+    };
   }, [refreshTrigger]);
 
   useEffect(() => {
@@ -27,17 +40,12 @@ function HistoryList({ onItemClick, refreshTrigger }: HistoryListProps) {
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
 
-  const loadHistory = async () => {
-    const items = await getHistory();
-    console.log('📋 Loaded history items:', items.length);
-    setHistory(items);
-  };
-
   const handleDelete = async (id: string) => {
     const confirmed = window.confirm('Delete this history item?');
     if (confirmed) {
       await deleteHistoryItem(id);
-      loadHistory();
+      const items = await getHistory();
+      setHistory(items);
     }
   };
 
