@@ -128,9 +128,4 @@ interface AIResponse {
       success: true,
       response: data.content[0].text
     };
-  }cd /workspace/ai-screenshot-assistant
-  git checkout -b academic-platform
-  npm install
-  npm run dev -- --host 0.0.0.0 --port 4173
-
-  
+  }

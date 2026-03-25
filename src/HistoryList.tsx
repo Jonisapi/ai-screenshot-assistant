@@ -42,16 +42,10 @@ function HistoryList({ onItemClick, refreshTrigger }: HistoryListProps) {
   };
 
   const handleClearAllConfirmed = async () => {
-    console.log('🔴 Starting Clear All');
-    
     try {
-      await chrome.storage.local.set({ history: [] });
-      console.log('✅ Storage cleared');
-      
+      localStorage.setItem('ai_assistant_history', '[]');
       setShowClearConfirm(false);
       setHistory([]);
-      
-      console.log('✅ Clear All completed');
     } catch (error) {
       console.error('❌ Error clearing:', error);
       alert('Error: ' + error);
